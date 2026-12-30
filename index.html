@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Journalism</title>
+<meta name="description" content="A course on finding, analysing, visualising and telling stories with data, taught by Zhicong Chen at the School of Journalism and Communication, Nanjing University.">
+<!-- loaded without blocking, so the page still opens at once where Google Fonts is slow or unavailable -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&display=swap" media="print" onload="this.media='all'">
+<script>
+try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+{ // language: ?lang=zh or ?lang=en in the link, then the visitor's last choice, then their browser
+  let l=new URLSearchParams(location.search).get('lang');
+  try{l=l||localStorage.getItem('lang')}catch(e){}
+  l=l||navigator.language||'en';
+  document.documentElement.lang=/^zh/i.test(l)?'zh-CN':'en';
+}
+</script>
+<style>
+/* Same design style and greyscale palette as the social-media-analytics course page */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e0e0e);
+  --surface:light-dark(#ffffff,#151515);
+  --panel:light-dark(#f5f5f5,#1c1c1c);
+  --ink:light-dark(#111111,#ececec);
+  --muted:light-dark(#666666,#9b9b9b);
+  --rule:light-dark(rgba(0,0,0,.13),rgba(255,255,255,.14));
+  --fill:light-dark(#111111,#ececec);
+  --fillhover:light-dark(#555555,#b5b5b5);
+  --onfill:light-dark(#ffffff,#111111);
+  --deep:light-dark(#111111,#1e1e1e);
+  /* five greys, one per stage of the course */
+  --s1:light-dark(#111111,#ffffff);--s2:light-dark(#3d3d3d,#d4d4d4);--s3:light-dark(#666666,#ababab);--s4:light-dark(#8a8a8a,#8c8c8c);--s5:light-dark(#cfcfcf,#575757);
+  /* chart causes: red for wounds is the only accent colour on the page; all three also differ in lightness */
+  --disease:light-dark(#a0a0a0,#f2f2f2);
+  --wounds:light-dark(#c8102e,#ff5f6e);
+  --other:light-dark(#d2d2d2,#606060);
+  --sans:"Quattrocento Sans","Segoe UI",Helvetica,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure,blockquote{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2,h3{line-height:1.05;letter-spacing:-.025em;font-weight:400}
+h2{font-size:clamp(32px,4.25vw,52px);line-height:1.04;max-width:22ch;text-wrap:balance}
+h3{font-size:28px;letter-spacing:-.02em}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.band{padding:clamp(48px,6vw,88px) max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.sunk{background:var(--panel)}
+.line{border-top:1px solid var(--rule)}
+.lede{font-size:18px;color:var(--muted);max-width:60ch;margin-top:14px}
+.kicker{display:block;color:var(--muted);font-weight:700;font-size:.78rem;letter-spacing:.11em;text-transform:uppercase}
+.shead{display:grid;grid-template-columns:minmax(170px,.32fr) minmax(0,1fr);gap:clamp(24px,6vw,90px);align-items:start;margin-bottom:clamp(36px,5vw,56px)}
+.shead .kicker{margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:999px;border:1px solid var(--rule);font-size:15px;font-weight:700;text-decoration:none;transition:transform .15s,background .15s,color .15s}
+.btn:hover{transform:translateY(-2px);background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.solid{background:var(--fill);border-color:var(--fill);color:var(--onfill)}
+.btn.solid:hover{background:var(--fillhover);border-color:var(--fillhover);color:var(--onfill)}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.note{font-size:14px;color:var(--muted);margin-top:24px;max-width:80ch}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:50;padding:14px max(5vw,16px);background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--rule)}
+nav{display:flex;align-items:center;gap:24px;max-width:1240px;margin-inline:auto}
+.brand{font-weight:700;font-size:1.3rem;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+.links{display:flex;gap:22px;margin-left:auto}
+.links a{flex:none;text-decoration:none;color:var(--muted);font-weight:700;white-space:nowrap}
+.links a:hover{color:var(--ink)}
+.tools{display:flex;gap:8px}
+.tools button{display:grid;place-items:center;height:36px;min-width:36px;padding:0;border:1px solid var(--rule);border-radius:999px;background:none;color:var(--ink);font:700 14px var(--sans);cursor:pointer}
+.tools #lang{padding:0 14px}
+.tools button[hidden]{display:none}
+.tools button:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tools svg{width:17px;height:17px;grid-area:1/1}
+.tools .sun{display:none}
+.tools .is-dark .sun{display:block}
+.tools .is-dark .moon{display:none}
+
+/* opening */
+.hero{padding-top:clamp(28px,3vw,44px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-areas:"t f" "k f";column-gap:clamp(32px,6vw,88px)}
+.htitle{grid-area:t}
+.code{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.08em;color:var(--ink);border:1px solid var(--rule);padding:5px 13px;border-radius:999px;margin-bottom:22px}
+h1{font-size:clamp(52px,7vw,96px);line-height:.98;letter-spacing:-.035em}
+.htitle p{font-size:20px;line-height:1.5;color:var(--muted);margin-top:22px;max-width:36ch}
+.keys{grid-area:k;align-self:end}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin:36px 0 28px;padding-top:20px;border-top:1px solid var(--rule)}
+.facts dt{font-size:14px;color:var(--muted)}
+.facts dd{font-weight:700;margin-top:2px}
+.fig{grid-area:f}
+.fig h2{font-size:clamp(22px,2.2vw,28px);line-height:1.2;letter-spacing:-.015em;max-width:none}
+#plot{display:block;width:100%;height:auto;max-height:max(380px,calc(100vh - 400px));margin-top:12px}
+#plot text{font:15px var(--sans);fill:var(--ink)}
+#plot .m{cursor:pointer;outline:none;transition:opacity .2s}
+#plot.on .m{opacity:.24}
+#plot.on .m.hot{opacity:1}
+#plot .m:focus-visible .hit{stroke:var(--ink);stroke-width:2}
+.key{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:8px 16px;border-top:1px solid var(--rule);padding-top:14px;line-height:1.35}
+.key p{font-size:14px;color:var(--muted)}
+.key b{display:block;font-weight:400;font-size:24px;letter-spacing:-.02em;color:var(--ink)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--rule);background:none;color:var(--ink);font:700 14px var(--sans);cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:var(--onfill)}
+.figcap{font-size:14px;line-height:1.55;color:var(--muted);margin-top:12px}
+
+/* route from question to story */
+.route{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px;position:relative}
+.route::before{content:"";position:absolute;left:0;right:0;top:11px;height:3px;background:var(--ink);border-radius:2px}
+.route>li{position:relative;padding-top:44px}
+.stop{position:absolute;top:0;left:0;width:25px;height:25px;border-radius:50%;background:var(--bg);border:4px solid var(--ink)}
+.route>li:last-child .stop{background:var(--ink)}
+.route p{margin-top:8px;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.tags li{padding:3px 11px;border-radius:999px;border:1px solid var(--rule);background:var(--panel);font-size:13px;font-weight:700}
+
+/* schedule */
+.wtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.wtab{display:grid;gap:4px;align-content:start;padding:14px 16px;text-align:left;border:1px solid var(--rule);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.wtab:hover{border-color:var(--ink)}
+.wn{display:flex;align-items:center;gap:8px;font-size:20px;letter-spacing:-.02em;line-height:1.2}
+.wn i,.wph i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--ink);flex:none}
+.ws{font-size:14px;font-weight:700;line-height:1.35;color:var(--muted)}
+.wtab[aria-selected=true]{background:var(--fill);border-color:var(--fill);color:var(--onfill)}
+.wtab[aria-selected=true] .ws{color:inherit}
+.wtab[aria-selected=true] i{box-shadow:0 0 0 1.5px var(--onfill)}
+.wpanel{margin-top:16px;padding:clamp(22px,3.5vw,44px);background:var(--surface);border:1px solid var(--rule);border-radius:14px}
+.wph{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;padding-bottom:22px;border-bottom:3px solid var(--ink)}
+.wph span{display:flex;align-items:center;gap:10px;font-size:clamp(30px,3.4vw,42px);letter-spacing:-.03em;line-height:1}
+.wph h3{font-size:clamp(20px,2.2vw,26px);color:var(--muted)}
+.slots li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:4px 16px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.slots li:last-child{border:0;padding-bottom:0}
+.slots b{font-weight:400;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+.slots h4{font-size:17px;line-height:1.4}
+.slots p{color:var(--muted);max-width:66ch}
+.kind{align-self:start;padding:2px 11px;border:1px solid var(--rule);border-radius:999px;font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+
+/* project ideas */
+.ideas li{display:grid;grid-template-columns:minmax(170px,.32fr) minmax(0,1fr);gap:2px clamp(24px,6vw,90px);align-items:baseline;padding:18px 0;border-top:1px solid var(--rule)}
+.ideas li:last-child{border-bottom:1px solid var(--rule)}
+.ideas b{color:var(--ink)}
+.ideas span{font-size:clamp(20px,2.2vw,28px);line-height:1.25;letter-spacing:-.015em}
+
+/* feedback */
+.quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.quote{padding:clamp(20px,2.4vw,28px);background:var(--surface);border:1px solid var(--rule);border-radius:14px}
+.quote figcaption{color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.quote blockquote{margin-top:12px;font-size:18px;line-height:1.5}
+.quote.lead{grid-column:1/-1;background:var(--fill);border-color:var(--fill);color:var(--onfill)}
+.quote.lead figcaption{color:inherit}
+.quote.lead blockquote{font-size:clamp(26px,3.4vw,42px);line-height:1.15;letter-spacing:-.02em;max-width:26ch}
+.quote [lang=zh]{display:none}
+
+/* reading */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.panelbox{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:clamp(20px,2.4vw,30px)}
+.panelbox h3{font-size:26px;margin-bottom:16px}
+.panelbox li{padding:10px 0;border-top:1px solid var(--rule);line-height:1.4;font-weight:700}
+.panelbox small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--muted)}
+
+/* closing */
+.deep{background:var(--deep);color:#fff}
+.deep .kicker{color:#ffffffad;margin-bottom:16px}
+.closing{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:end}
+.who{font-size:18px;color:#ffffffad}
+.who b{display:block;font-weight:400;font-size:30px;letter-spacing:-.02em;color:#fff}
+.deep .btn{margin-top:20px;background:#fff;border-color:#fff;color:#111}
+.deep .btn:hover{background:#ccc;border-color:#ccc}
+footer{padding:24px max(5vw,16px);font-size:14px;border-top:1px solid #ffffff33}
+footer.deep{color:#ffffffad}
+
+/* Chinese version */
+.ph{display:inline-block}
+:root[lang=zh-CN]{--sans:"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",Helvetica,Arial,sans-serif}
+:root[lang=zh-CN] body{line-height:1.75}
+:root[lang=zh-CN] :is(h1,h2,h3,.wn,.wph span,.ideas span){letter-spacing:0}
+:root[lang=zh-CN] h1{font-size:clamp(52px,6.4vw,88px);line-height:1.1}
+:root[lang=zh-CN] h2{font-size:clamp(28px,3.6vw,44px);line-height:1.3;max-width:none}
+:root[lang=zh-CN] .fig h2{font-size:clamp(20px,2vw,24px)}
+:root[lang=zh-CN] :is(.kicker,figcaption,.code){letter-spacing:.04em;font-size:14px}
+:root[lang=zh-CN] .quote .en{display:none}
+:root[lang=zh-CN] .quote [lang=zh]{display:block}
+:root[lang=zh-CN] .quote blockquote{font-size:17px;line-height:1.7}
+:root[lang=zh-CN] .quote.lead blockquote{font-size:clamp(24px,3.2vw,38px);line-height:1.4;letter-spacing:0;max-width:none}
+
+@media(max-width:1080px){
+  nav{flex-wrap:wrap;gap:8px 18px}
+  .tools{margin-left:auto}
+  .links{order:3;width:100%;margin:0;overflow-x:auto;gap:20px;font-size:15px;scrollbar-width:none}
+  html{scroll-padding-top:98px}
+}
+@media(max-width:1000px){
+  .route{grid-template-columns:minmax(0,1fr);gap:0;padding-left:44px}
+  .route::before{left:11px;right:auto;top:0;bottom:0;width:3px;height:auto}
+  .route>li{padding:0 0 30px}
+  .route>li:last-child{padding:0}
+  .stop{left:-44px}
+  .wtabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .quotes{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:820px){
+  .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "f" "k"}
+  .fig{margin-top:36px}
+  .shead,.closing,.cols{grid-template-columns:minmax(0,1fr)}
+  .shead{gap:12px}
+  .shead .kicker{margin:0}
+}
+@media(max-width:600px){
+  #plot{max-height:none}
+  #plot text{font-size:22px}
+  .key{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .key p:first-child{grid-column:1/-1}
+  .wtabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .slots li{grid-template-columns:58px minmax(0,1fr)}
+  .slots b{font-size:22px}
+  .kind{grid-column:2;justify-self:start;margin-top:6px}
+  .ideas li,.quotes{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <nav aria-label="Main" data-zh-label="主菜单">
+    <a class="brand" href="#top" data-zh="数据新闻">Data Journalism</a>
+    <div class="links">
+      <a href="#learn" data-zh="学习内容">What you’ll learn</a>
+      <a href="#schedule" data-zh="课程安排">Schedule</a>
+      <a href="#project" data-zh="课程作品">Project</a>
+      <a href="#feedback" data-zh="学生评价">Feedback</a>
+      <a href="#reading" data-zh="参考资料">Reading</a>
+    </div>
+    <div class="tools">
+      <button type="button" id="lang" hidden></button>
+      <button type="button" id="theme" hidden>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<header class="band hero" id="top">
+  <div class="wrap hgrid">
+    <div class="htitle">
+      <span class="code" data-zh="南京大学 · 2024年秋季学期">Nanjing University · Fall 2024</span>
+      <h1 data-zh="数据新闻">Data Journalism</h1>
+      <p data-zh="<span class=ph>学会在数字里发现故事，</span><span class=ph>并把它讲得让人一看就懂。</span>">Learn to find the story in the numbers, and to tell it so that people see it too.</p>
+    </div>
+    <div class="fig">
+      <h2 data-zh="<span class=ph>每有1名士兵死于战伤，</span><span class=ph>就有14名死于疾病</span>">Disease killed 14 soldiers for every one who died of wounds</h2>
+      <svg id="plot" viewBox="0 40 560 545" role="group" aria-label="British army deaths in the Crimean War by month and cause, April 1854 to March 1855" data-zh-label="克里米亚战争中英军每月各类死因的死亡情况，1854年4月至1855年3月"></svg>
+      <div class="key" aria-live="polite">
+        <p><b id="k-when"></b><span data-zh="各类死因的死亡人数">deaths by cause</span></p>
+        <p><b id="k-disease"></b><i style="background:var(--disease)"></i><span data-zh="疾病">Disease</span></p>
+        <p><b id="k-wounds"></b><i style="background:var(--wounds)"></i><span data-zh="战伤">Wounds</span></p>
+        <p><b id="k-other"></b><i style="background:var(--other)"></i><span data-zh="其他">Other</span></p>
+      </div>
+      <div class="chips" role="group" aria-label="Chart form" data-zh-label="图表形式">
+        <button type="button" class="chip" id="b-rose" aria-pressed="true" data-zh="玫瑰图">Rose</button>
+        <button type="button" class="chip" id="b-bars" aria-pressed="false" data-zh="条形图">Bars</button>
+      </div>
+      <p class="figcap" data-zh="根据南丁格尔1858年的图表重绘，展示克里米亚战争中英军的死亡情况。两种图表都表示每千名士兵的年化死亡率。玫瑰图中，每个扇形的面积都从圆心算起。选择一个月份，可查看当月的死亡人数。数据来源：HistData。">Florence Nightingale’s 1858 chart of British army deaths in the Crimean War, redrawn. Both forms plot the annual death rate per 1,000 soldiers. In the rose, each wedge’s area is measured from the centre. Select a month for its deaths. Data: HistData.</p>
+    </div>
+    <div class="keys">
+      <dl class="facts">
+        <div><dt data-zh="课程时长">Length</dt><dd data-zh="17周">17 weeks</dd></div>
+        <div><dt data-zh="教学形式">Format</dt><dd data-zh="课堂教学、实践、汇报研讨">Lectures, workshops, presentations</dd></div>
+        <div><dt data-zh="工具">Tools</dt><dd data-zh="Python与生成式人工智能">Python and generative AI</dd></div>
+        <div><dt data-zh="期末作品">Final work</dt><dd data-zh="一个数据新闻作品">One data story</dd></div>
+      </dl>
+      <div class="cta">
+        <a class="btn solid" href="#schedule" data-zh="查看课程安排">See the 17 weeks</a>
+        <a class="btn" href="#project" data-zh="看看选题参考">Get project ideas</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band line" id="learn">
+  <div class="wrap">
+    <div class="shead"><span class="kicker" data-zh="学习内容">What you’ll learn</span><div>
+      <h2 data-zh="从一个好问题，到一个完整的作品">From a good question to a finished story</h2>
+      <p class="lede" data-zh="本课程讲授数据新闻的基本理论及操作技能，理论结合实践。">The course covers the core ideas and practical skills of data journalism, and pairs theory with hands-on work.</p>
+    </div></div>
+    <ol class="route">
+      <li><span class="stop"></span><h3 data-zh="选题">Ask</h3><p data-zh="找到有新闻价值、又能用数据回答的问题。">Find a topic with news value that data can actually answer.</p><ul class="tags"><li data-zh="数据">Datasets</li><li data-zh="事件">News events</li><li data-zh="兴趣">Curiosity</li></ul></li>
+      <li><span class="stop"></span><h3 data-zh="采集">Collect</h3><p data-zh="从公开数据、政府信息公开申请和网络中获取数据。">Get data from public sources, information requests and the web.</p><ul class="tags"><li data-zh="公开数据">Public data</li><li data-zh="信息公开">Information requests</li><li data-zh="网络爬虫">Web scraping</li></ul></li>
+      <li><span class="stop"></span><h3 data-zh="分析">Analyse</h3><p data-zh="清洗数据，进行对比，警惕常见的“数据陷阱”。">Clean it, compare it, and avoid the common statistical traps.</p><ul class="tags"><li data-zh="pandas">pandas</li><li data-zh="文本分析">Text</li><li data-zh="网络分析">Networks</li></ul></li>
+      <li><span class="stop"></span><h3 data-zh="可视化">Visualise</h3><p data-zh="选择最能说明问题的图表，并注明数据出处。">Choose the chart that makes the finding clear, and credit the source.</p><ul class="tags"><li data-zh="Matplotlib">Matplotlib</li><li data-zh="地图">Maps</li><li data-zh="交互可视化">Interactive</li></ul></li>
+      <li><span class="stop"></span><h3 data-zh="叙事">Tell</h3><p data-zh="用数据讲故事，写出让人愿意读的报道。">Shape the evidence into a data story that people want to read.</p><ul class="tags"><li data-zh="报道结构">Story structure</li><li data-zh="成果汇报">Presentation</li></ul></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band sunk" id="schedule">
+  <div class="wrap">
+    <div class="shead"><span class="kicker" data-zh="课程安排">Schedule</span><div>
+      <h2 data-zh="十七周，从选题到成果汇报">Seventeen weeks, from first ideas to final presentations</h2>
+      <p class="lede" data-zh="课程分为五个阶段。选择一个阶段，查看每周内容。">The course moves through five stages. Pick one to see its weeks.</p>
+    </div></div>
+    <div class="wtabs" id="tabs" role="tablist" aria-label="Course stages" data-zh-label="课程阶段"></div>
+    <div class="wpanel" id="panel" role="tabpanel" tabindex="0"></div>
+    <p class="note" data-zh="第3周（中秋节）和第5周（国庆节）放假。">No class in weeks 3 and 5 (Mid-Autumn Festival and National Day).</p>
+  </div>
+</section>
+
+<section class="band" id="project">
+  <div class="wrap">
+    <div class="shead"><span class="kicker" data-zh="课程作品">Project</span><div>
+      <h2 data-zh="完成一个数据新闻作品">You make one complete data story</h2>
+      <p class="lede" data-zh="可以独立完成，也可以自由分组，每组最多4人。学期前半段汇报选题，期末展示完整作品。下面这些问题可以作为选题参考。">Work alone or in a group of up to four. Pitch a topic in the first half of the term, then present the finished piece at the end. These are the kinds of question you could take on.</p>
+    </div></div>
+    <ul class="ideas">
+      <li><b data-zh="校园">Campus</b><span data-zh="食堂消费记录能反映学生怎样的饮食习惯？">What do canteen records say about how students eat?</span></li>
+      <li><b data-zh="城市">City</b><span data-zh="南京市民在什么时间、什么地点骑公共自行车？">When and where do people in Nanjing ride public bikes?</span></li>
+      <li><b data-zh="全国">Nation</b><span data-zh="网友如何讨论“碳中和”？">How do people talk about carbon neutrality online?</span></li>
+      <li><b data-zh="国际">World</b><span data-zh="中外媒体报道疫情时，分别用了哪些关键词？">Which words did Chinese and foreign media use to cover the pandemic?</span></li>
+      <li><b data-zh="开放数据">Open data</b><span data-zh="南京的空气质量与居民健康有关联吗？">Is Nanjing’s air quality linked to residents’ health?</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band sunk" id="feedback">
+  <div class="wrap">
+    <div class="shead"><span class="kicker" data-zh="学生评价">Student feedback</span><div>
+      <h2 data-zh="学生怎么说">What students say</h2>
+    </div></div>
+    <div class="quotes">
+      <figure class="quote lead"><figcaption data-zh="信心">Confidence</figcaption><blockquote><p class="en">“The most precious thing was breaking the fear of data I had as a humanities student.”</p><p lang="zh">最珍贵的是打破了我作为文科生对数据的恐惧</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="思维方式">Ways of thinking</figcaption><blockquote><p class="en">“It leans towards teaching us how to look and how to think, rather than how to operate complicated software.”</p><p lang="zh">它不像我之前想象的，重点在教怎么操作那些复杂的软件，而是更偏向于教我们“怎么看”和“怎么想”。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="选题">Choosing a topic</figcaption><blockquote><p class="en">“This course made me realise for the first time that you don’t find out whether a topic is worth doing by imagining it. You find out by working through the numbers.”</p><p lang="zh">这门课让我第一次意识到：一个选题到底有没有价值，不是靠想出来的，而是靠“算”出来的。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="鼓励">Encouragement</figcaption><blockquote><p class="en">“When we pitched our topics, the teacher began by recognising and encouraging every group. That really eased our fear of being turned down.”</p><p lang="zh">大家在报选题时，志聪老师对每一组都首先给予了认可与鼓励，这极大的安慰了我们害怕选题被毙的紧张感。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="零基础">Starting from zero</figcaption><blockquote><p class="en">“At first I was a complete beginner. With constant practice I learned some scraping tools and methods, and every successful attempt felt like an achievement.”</p><p lang="zh">最开始我是一个什么都不懂的小白……不断练习后，我还是掌握了一些数据爬取工具和方法……每一次成功获取数据都充满成就感。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="清晰">Clarity</figcaption><blockquote><p class="en">“Visualisation is not a decorative trim for data. Its real job is to make complicated things simple, clear and easy to grasp at a glance.”</p><p lang="zh">可视化不是给数据加点花边，它的真正作用是让复杂难懂的东西变得简单明了、一看就懂。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="案例教学">Real cases</figcaption><blockquote><p class="en">“The teacher didn’t just drill concepts into us, but tied them closely to real cases.”</p><p lang="zh">并非单纯地灌输概念，而是紧密结合实际案例</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="启发">Inspiration</figcaption><blockquote><p class="en">“While marvelling that ‘data journalism can be done like this’, we were also itching to explore something ourselves.”</p><p lang="zh">在感叹“原来数据新闻还能这么做”的同时，也在内心蠢蠢欲动想做点探索。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="动手实践">Hands-on</figcaption><blockquote><p class="en">“From choosing a topic, collecting and cleaning data, to picking the right charts and finally writing it up, I truly learned what ‘easier said than done’ means.”</p><p lang="zh">从选题、搜集和清洗数据，到选择合适的可视化图表，再到最终撰写成文，我才真正体会到“说起来容易做起来难”。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="叙事">Storytelling</figcaption><blockquote><p class="en">“Visualisation is not just ‘drawing charts’. It is a way of telling stories, a way of seeing the world and describing it.”</p><p lang="zh">可视化不仅是“画图”，它是一种叙事方式，一种看世界、讲世界的方式。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="课堂氛围">In class</figcaption><blockquote><p class="en">“The atmosphere in class was very relaxed, and students spoke highly of it.”</p><p lang="zh">老师上课的气氛非常轻松，在同学们之间广受好评。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="新闻价值">Values</figcaption><blockquote><p class="en">“What this course gave me is not only a technical toolbox, but also the resolve and wisdom to hold on to journalistic values in an age of racing technology.”</p><p lang="zh">这门课程给予我的，不仅是技术工具箱，更是在技术狂飙时代坚守新闻价值的定力与智慧。</p></blockquote></figure>
+      <figure class="quote"><figcaption data-zh="总体感受">Overall</figcaption><blockquote><p class="en">“A very rewarding and inspiring course.”</p><p lang="zh">非常有获得感和启发性的一门课</p></blockquote></figure>
+    </div>
+    <p class="note" data-zh="以上为匿名摘录，来自2025年春季学期相关课程《可视化新闻设计》的学生反馈。">Selected excerpts, shared anonymously and translated from Chinese. They come from students in a related course, Visual News Design, in spring 2025.</p>
+  </div>
+</section>
+
+<section class="band" id="reading">
+  <div class="wrap">
+    <div class="shead"><span class="kicker" data-zh="参考资料">Reading</span><div>
+      <h2 data-zh="参考书目、案例与工具">Reading, examples and tools</h2>
+    </div></div>
+    <div class="cols">
+      <div class="panelbox">
+        <h3 data-zh="参考书籍">Books</h3>
+        <ul>
+          <li><span class="title" data-zh="《把数据作为方法：数据叙事的理论与实践》">Data as Method: The Theory and Practice of Data Storytelling</span><small data-zh="方洁等，2023年">Fang Jie and co-authors, 2023. In Chinese</small></li>
+          <li><span class="title" data-zh="《数据新闻概论：操作理念与案例解析》">Introduction to Data Journalism: Practical Ideas and Case Studies</span><small data-zh="方洁，2015年">Fang Jie, 2015. In Chinese</small></li>
+          <li><span class="title" data-zh="《最简单的图形与最复杂的信息》">The Wall Street Journal Guide to Information Graphics</span><small data-zh="黄慧敏，2013年">Dona M. Wong, 2010</small></li>
+          <li><span class="title" data-zh="《数据新闻大趋势：释放可视化报道的力量》">Facts Are Sacred: The Power of Data</span><small data-zh="西蒙·罗杰斯著，岳跃译，2015年">Simon Rogers, 2013</small></li>
+        </ul>
+      </div>
+      <div class="panelbox">
+        <h3 data-zh="推荐关注的公众号">WeChat accounts to follow</h3>
+        <ul>
+          <li><span class="title" data-zh="澎湃美数课">Pengpai Meishuke</span><small data-zh="澎湃新闻数据新闻栏目">Data desk of The Paper</small></li>
+          <li><span class="title" data-zh="网易数读">Wangyi Shudu</span><small data-zh="网易数据新闻栏目">Data stories from NetEase</small></li>
+          <li><span class="title" data-zh="DT财经">DT Caijing</span><small data-zh="用数据讲商业故事">Business stories told with data</small></li>
+          <li><span class="title" data-zh="RUC新闻坊">RUC Xinwenfang</span><small data-zh="中国人民大学学生数据新闻平台">Student data journalism, Renmin University of China</small></li>
+          <li><span class="title" data-zh="南京路表哥">Nanjinglu Biaoge</span><small data-zh="可视化教程">Visualisation tutorials</small></li>
+        </ul>
+      </div>
+      <div class="panelbox">
+        <h3 data-zh="工具">Tools</h3>
+        <ul>
+          <li>Python<small data-zh="用于数据采集、分析与绘图">For collecting, analysing and plotting data</small></li>
+          <li><span data-zh="生成式人工智能">Generative AI</span><small data-zh="辅助思考的“+AI”助手">As an assistant to your own thinking</small></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<section class="band deep">
+  <div class="wrap closing">
+    <div><span class="kicker" data-zh="主讲人">Instructor</span>
+    <h2 data-zh="<span class=ph>一个好的数据新闻，</span><span class=ph>背后一定有一个好的问题。</span>">Behind every good data story is a good question.</h2></div>
+    <div>
+      <p class="who" data-zh="<b>陈志聪</b>南京大学新闻传播学院"><b>Zhicong Chen</b>School of Journalism and Communication, Nanjing University</p>
+      <a class="btn" href="#project" data-zh="寻找你的选题">Find your question</a>
+    </div>
+  </div>
+</section>
+<footer class="deep"><div class="wrap"><span data-zh="内容依据2024年秋季学期教学大纲整理。">Based on the Fall 2024 syllabus. Lectures and slides are mainly in Chinese.</span></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id),root=document.documentElement;
+const isZh=()=>root.lang==='zh-CN',say=(en,zh)=>isZh()?zh:en;
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+// theme
+const system=matchMedia('(prefers-color-scheme:dark)');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':system.matches;
+const themeLabel=()=>{
+  const b=$('theme');
+  b.classList.toggle('is-dark',isDark());
+  b.title=isDark()?say('Switch to light theme','切换到浅色模式'):say('Switch to dark theme','切换到深色模式');
+  b.setAttribute('aria-label',b.title);
+};
+$('theme').addEventListener('click',()=>{root.dataset.theme=isDark()?'light':'dark';save('theme',root.dataset.theme);themeLabel()});
+system.addEventListener('change',themeLabel);
+
+// schedule: [weeks, English title, Chinese title, English text, Chinese text, kind]
+const kinds={Lecture:'课堂教学',Workshop:'教学+实践',Presentations:'汇报+研讨'};
+const stages=[
+  ['Understand the field','认识数据新闻',[
+    ['1','Data journalism in the age of AI','人工智能时代的数据新闻','What data journalism is, and what is still worth learning when AI lowers the technical barrier.','数据新闻是什么；当AI降低了技术门槛，还有哪些值得学。','Lecture'],
+    ['2','Concepts and history','数据新闻的概念与发展','From early newspaper tables to the Guardian’s Datablog, open data, and data journalism in China.','从早期报纸上的数据表格，到《卫报》数据博客、开放数据运动，以及数据新闻在中国的发展。','Lecture']]],
+  ['Find the story','找到好选题',[
+    ['4, 8','Finding a topic','数据新闻的选题思路','Start from a dataset, a news event or your own curiosity, and avoid the usual pitfalls.','从数据、事件或兴趣出发寻找选题，并避免容易出现的问题。','Lecture'],
+    ['6–7','Topic pitches','选题汇报','Groups present their ideas and get feedback from the class.','各组汇报选题，在课堂上讨论并获得反馈。','Presentations']]],
+  ['Work with data','处理与呈现数据',[
+    ['9','Getting data','数据获取','File formats, public sources, government information requests and web scraping.','数据格式、公开数据、政府信息公开申请与网络爬虫。','Lecture'],
+    ['10','Cleaning and analysis','数据处理与数据分析','Fix messy tables, merge and group them, and read averages, rates and correlations with care.','清洗、合并与分组数据，正确理解平均数、比率和相关关系。','Lecture'],
+    ['11','Presentation and visualisation','数据新闻的呈现与数据可视化','Story structures, visual encoding, and static, animated and interactive charts.','报道结构、可视化编码，以及静态、动态与交互可视化。','Lecture']]],
+  ['Practise the methods','动手实践',[
+    ['12','Python','Python入门','Data types, loops and functions, then NumPy, pandas and Matplotlib.','数据类型、循环与函数，以及NumPy、pandas和Matplotlib。','Workshop'],
+    ['13','Text analysis','文本分析入门','Word segmentation, word vectors, topic models and sentiment analysis.','分词、词向量、主题模型与情感分析。','Workshop'],
+    ['14','Network analysis','网络分析入门','Nodes, links and the structures they form.','节点、连边，以及它们构成的网络结构。','Workshop'],
+    ['15','Mapping data','地理数据可视化入门','A first look at visualising geographic data.','初步了解如何把地理数据可视化。','Workshop']]],
+  ['Share the work','展示成果',[
+    ['16–17','Final presentations','结果汇报','Groups present their finished data stories.','各组展示完成的数据新闻作品。','Presentations']]]
+];
+const spans=['1–2','4–8','9–11','12–15','16–17'];
+let stage=0;
+const weeks=i=>say('Weeks '+spans[i],'第'+spans[i]+'周');
+function schedule(){
+  $('tabs').innerHTML=stages.map(([en,zh],i)=>`<button type="button" class="wtab" role="tab" id="tab-${i}" data-i="${i}" aria-controls="panel" aria-selected="${i===stage}" tabindex="${i===stage?0:-1}" style="--c:var(--s${i+1})"><span class="wn"><i></i>${weeks(i)}</span><span class="ws">${say(en,zh)}</span></button>`).join('');
+  const [en,zh,rows]=stages[stage];
+  $('panel').setAttribute('aria-labelledby','tab-'+stage);
+  $('panel').style.setProperty('--c',`var(--s${stage+1})`);
+  $('panel').innerHTML=`<div class="wph"><span><i></i>${weeks(stage)}</span><h3>${say(en,zh)}</h3></div><ol class="slots">${rows.map(([w,t,tz,about,aboutZh,kind])=>`<li><b aria-label="${say('Week '+w,'第'+w+'周')}">${w}</b><div><h4>${say(t,tz)}</h4><p>${say(about,aboutZh)}</p></div><span class="kind">${say(kind,kinds[kind])}</span></li>`).join('')}</ol>`;
+}
+function pickStage(i){stage=(i+stages.length)%stages.length;schedule();$('tab-'+stage).focus({preventScroll:true})}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.wtab');if(b)pickStage(+b.dataset.i)});
+$('tabs').addEventListener('keydown',e=>{
+  const to={ArrowRight:stage+1,ArrowDown:stage+1,ArrowLeft:stage-1,ArrowUp:stage-1,Home:0,End:stages.length-1}[e.key];
+  if(to!==undefined){e.preventDefault();pickStage(to)}
+});
+
+// month, deaths by [disease, wounds, other], annual rate per 1,000 for the same causes
+const data=[
+  ['Apr 1854',[1,0,5],[1.4,0,7]],
+  ['May 1854',[12,0,9],[6.2,0,4.6]],
+  ['Jun 1854',[11,0,6],[4.7,0,2.5]],
+  ['Jul 1854',[359,0,23],[150,0,9.6]],
+  ['Aug 1854',[828,1,30],[328.5,.4,11.9]],
+  ['Sep 1854',[788,81,70],[312.2,32.1,27.7]],
+  ['Oct 1854',[503,132,128],[197,51.7,50.1]],
+  ['Nov 1854',[844,287,106],[340.6,115.8,42.8]],
+  ['Dec 1854',[1725,114,131],[631.5,41.7,48]],
+  ['Jan 1855',[2761,83,324],[1022.8,30.7,120]],
+  ['Feb 1855',[2120,42,361],[822.8,16.3,140.1]],
+  ['Mar 1855',[1205,32,172],[480.3,12.8,68.6]]
+];
+const colour=['var(--disease)','var(--wounds)','var(--other)'];
+const plot=$('plot');
+const month=i=>say(data[i][0].slice(0,3),(i+3)%12+1+'月');
+const fullMonth=i=>say(data[i][0],data[i][0].slice(4)+'年'+month(i));
+const total=data.reduce((t,d)=>t.map((v,i)=>v+d[1][i]),[0,0,0]);
+
+function rose(){
+  const cx=322,cy=226,k=10.6,rad=Math.PI/180;
+  const at=(r,a)=>`${(cx+r*Math.cos(a*rad)).toFixed(1)} ${(cy+r*Math.sin(a*rad)).toFixed(1)}`;
+  const wedge=(r,a)=>`M${cx} ${cy}L${at(r,a)}A${r} ${r} 0 0 1 ${at(r,a+30)}Z`;
+  return data.map(([,,rate],i)=>{
+    const a=180+i*30,rs=rate.map(v=>k*Math.sqrt(v)),max=Math.max(...rs),lab=Math.max(max,64)+20;
+    const [x,y]=at(lab,a+15).split(' ');
+    const order=[0,1,2].filter(c=>rs[c]>0).sort((p,q)=>rs[q]-rs[p]);
+    return group(i,`<path class="hit" d="${wedge(lab+12,a)}" fill="transparent"/>${order.map(c=>`<path d="${wedge(rs[c].toFixed(1),a)}" fill="${colour[c]}" stroke="var(--bg)" stroke-width="1.5"/>`).join('')}<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle">${month(i)}</text>`);
+  }).join('');
+}
+function bars(){
+  const x0=52,h=44,top=50,s=440/1200;
+  return data.map(([,,rate],i)=>{
+    const y=top+i*h;let x=x0;
+    const segs=rate.map((v,c)=>{const w=v*s,out=w<.5?'':`<rect x="${x.toFixed(1)}" y="${y+8}" width="${Math.max(w-(c<2?2:0),1).toFixed(1)}" height="28" rx="2" fill="${colour[c]}"/>`;x+=w;return out}).join('');
+    const sum=Math.round(rate.reduce((p,q)=>p+q));
+    return group(i,`<rect class="hit" x="0" y="${y}" width="558" height="${h-4}" fill="transparent"/><text x="0" y="${y+23}" dominant-baseline="middle">${month(i)}</text>${segs}<text x="${(x+8).toFixed(1)}" y="${y+23}" dominant-baseline="middle">${sum.toLocaleString('en')}</text>`);
+  }).join('');
+}
+function group(i,inner){
+  const n=data[i][1];
+  return `<g class="m" data-i="${i}" tabindex="0" role="img" aria-label="${fullMonth(i)}${say(`: ${n[0]} deaths from disease, ${n[1]} from wounds, ${n[2]} from other causes`,`：疾病${n[0]}人，战伤${n[1]}人，其他${n[2]}人`)}">${inner}</g>`;
+}
+function read(i){
+  const n=i==null?total:data[i][1];
+  $('k-when').textContent=i==null?say('All 12 months','全部12个月'):fullMonth(+i);
+  ['disease','wounds','other'].forEach((c,j)=>$('k-'+c).textContent=n[j].toLocaleString('en'));
+  plot.classList.toggle('on',i!=null);
+  plot.querySelectorAll('.m').forEach(g=>g.classList.toggle('hot',g.dataset.i==i));
+}
+let form='rose';
+function show(f){
+  form=f;
+  plot.innerHTML=form==='bars'?bars():rose();
+  $('b-rose').setAttribute('aria-pressed',form==='rose');
+  $('b-bars').setAttribute('aria-pressed',form==='bars');
+  read(null);
+}
+const pick=e=>{const g=e.target.closest('.m');read(g?g.dataset.i:null)};
+plot.addEventListener('pointerover',pick);
+plot.addEventListener('click',pick);
+plot.addEventListener('focusin',pick);
+plot.addEventListener('focusout',()=>read(null));
+plot.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')read(null)});
+$('b-rose').addEventListener('click',()=>show('rose'));
+$('b-bars').addEventListener('click',()=>show('bars'));
+
+// language: each translated element carries its Chinese in data-zh (or data-zh-label)
+function setLang(lang){
+  root.lang=lang;
+  document.querySelectorAll('[data-zh]').forEach(el=>{el.dataset.en??=el.innerHTML;el.innerHTML=isZh()?el.dataset.zh:el.dataset.en});
+  document.querySelectorAll('[data-zh-label]').forEach(el=>{el.dataset.enLabel??=el.getAttribute('aria-label');el.setAttribute('aria-label',isZh()?el.dataset.zhLabel:el.dataset.enLabel)});
+  document.title=say('Data Journalism','数据新闻');
+  $('lang').textContent=say('中文','English');
+  $('lang').lang=say('zh-CN','en');
+  themeLabel();schedule();show(form);
+}
+$('lang').addEventListener('click',()=>{
+  setLang(isZh()?'en':'zh-CN');
+  save('lang',isZh()?'zh':'en');
+  const u=new URL(location.href);
+  if(u.searchParams.has('lang')){u.searchParams.set('lang',isZh()?'zh':'en');try{history.replaceState(null,'',u)}catch(e){}}
+});
+setLang(root.lang);
+$('lang').hidden=$('theme').hidden=false;
+}
+</script>
+</body>
+</html>
